@@ -1,6 +1,8 @@
 using Presentation.API.Controllers;
 using Presentation.API.Middleware;
 using Infrastructure;
+using Infrastructure.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using Serilog;
@@ -28,6 +30,33 @@ try
     // Add DbContext with SQL Server
     builder.Services.AddDbContext<ApplicationDbContext>(options =>
         options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+    // Add Identity services
+    builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+    {
+        // Şifre gereksinimleri
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Password.RequiredLength = 8;
+        options.Password.RequiredUniqueChars = 1;
+
+        // Kullanıcı adı gereksinimleri
+        options.User.RequireUniqueEmail = true;
+        options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
+
+        // Hesap kilitleme ayarları
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.AllowedForNewUsers = true;
+
+        // E-posta onayı gereksinimleri
+        options.SignIn.RequireConfirmedEmail = false; // Geliştirme aşamasında false
+        options.SignIn.RequireConfirmedPhoneNumber = false;
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
 
     // Add Swagger/OpenAPI services
     builder.Services.AddEndpointsApiExplorer();
